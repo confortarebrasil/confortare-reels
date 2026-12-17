@@ -1,0 +1,49 @@
+name: Fila de carrosseis de noticia
+
+on:
+  schedule:
+    - cron: "27 10 * * *"   # 7h27 de Brasilia
+    - cron: "57 14 * * *"   # 11h57 de Brasilia
+    - cron: "57 23 * * *"   # 20h57 de Brasilia
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-instagram
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install requests google-auth
+      - name: Publicar proximo da fila
+        env:
+          IG_PAGE_TOKEN: ${{ secrets.IG_PAGE_TOKEN }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: "false"
+        run: |
+          if python -c "import json,os,sys,datetime as d;f='carrosseis_publicados.json';s=json.load(open(f)) if os.path.exists(f) else {};t=[d.datetime.fromisoformat(v['publicado_em']) for v in s.values()];sys.exit(1 if t and (d.datetime.now(d.timezone.utc)-max(t)).total_seconds()<3*3600 else 0)"; then
+            python fila.py
+          else
+            echo "Ultimo carrossel saiu ha menos de 3 horas; pulando este horario."
+          fi
+      - name: Guardar registro
+        if: success()
+        run: |
+          if [ -n "$(git status --porcelain carrosseis_publicados.json 2>/dev/null)" ]; then
+            git config user.name "confortare-robo"
+            git config user.email "robo@users.noreply.github.com"
+            git add carrosseis_publicados.json
+            git commit -m "Carrossel publicado"
+            git pull --rebase
+            git push
+          fi
