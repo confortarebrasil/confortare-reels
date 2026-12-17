@@ -1,0 +1,50 @@
+name: Publicar carrossel
+
+on:
+  workflow_dispatch:
+    inputs:
+      carrossel:
+        description: "Código do carrossel (ex.: C090). Vazio = o de hoje."
+        required: false
+        default: ""
+      dry_run:
+        description: "Só testar, sem publicar"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-instagram
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependências
+        run: pip install requests google-auth
+      - name: Publicar
+        env:
+          IG_PAGE_TOKEN: ${{ secrets.IG_PAGE_TOKEN }}
+          GDRIVE_SA_KEY: ${{ secrets.GDRIVE_SA_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CARROSSEL: ${{ github.event.inputs.carrossel }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && 'true' || 'false' }}
+        run: python publicar_carrossel.py
+      - name: Guardar registro do que foi publicado
+        if: success()
+        run: |
+          if [ -n "$(git status --porcelain carrosseis_publicados.json 2>/dev/null)" ] || [ -f carrosseis_publicados.json -a -z "$(git ls-files carrosseis_publicados.json)" ]; then
+            git config user.name "confortare-robo"
+            git config user.email "robo@users.noreply.github.com"
+            git add carrosseis_publicados.json
+            git commit -m "Carrossel publicado"
+            git pull --rebase
+            git push
+          fi
