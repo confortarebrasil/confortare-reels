@@ -36,7 +36,8 @@ def main():
   if m:c.append((m.group(1),m.group(2),f))
  if ALVO:e=[x for x in c if x[0]==ALVO];rot=ALVO
  else:
-  h=datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d");e=[x for x in c if x[1]==h];rot="hoje "+h
+  # Por data: so a serie do calendario (C001-C089). Noticias (C090+) saem pela fila.py.
+  h=datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%Y-%m-%d");e=[x for x in c if x[1]==h and int(x[0][1:])<90];rot="hoje "+h
  if not e:print("Nenhum carrossel para %s."%rot);return
  if len(e)>1:P.fail("Mais de um carrossel para %s: %s"%(rot,[x[2]["name"] for x in e]))
  code,_,pasta=e[0];print("Carrossel: "+pasta["name"])

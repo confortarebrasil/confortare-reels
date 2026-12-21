@@ -29,6 +29,8 @@ TOKEN = os.environ["IG_PAGE_TOKEN"]
 DRY_RUN = os.environ.get("DRY_RUN", "false").strip().lower() == "true"
 REEL_ARG = os.environ.get("REEL", "").strip().upper()  # ex.: R017 (opcional)
 STATE_FILE = "posted.json"
+# Reels antigos trocados pelos "Seus domingos" do lote 18/12 (decidido em 21/12/2026): nunca publicar.
+SUBSTITUIDOS = {"R055", "R069", "R076"}
 MODO = os.environ.get("MODO", "").strip().lower()
 # Reels atrasados, em ordem. Nos horários extras do dia, o robô posta o
 # primeiro desta lista que ainda não estiver em posted.json.
@@ -145,7 +147,7 @@ def main():
     videos = []
     for f in files:
         m = NAME_RE.match(f["name"])
-        if m:
+        if m and m.group(1).upper() not in SUBSTITUIDOS:
             videos.append((m.group(1).upper(), m.group(2), f))
 
     reel_arg = REEL_ARG
